@@ -23,12 +23,11 @@ embeddings = OllamaEmbeddings(model="mxbai-embed-large")
 db_location = "./chroma_langchain_db"
 
 # Check if the database already exists
-# If the directory doesn't exist, we need to add all documents
+# If the directory doesn't exist, we need to create and populate it
 # If it does exist, we can load the existing embeddings and skip re-processing
-add_documents = not os.path.exists(db_location)
+if not os.path.exists(db_location):
+  # Database doesn't exist - create documents and initialize vector store
 
-# Only create Document objects if we need to add them (first run)
-if add_documents:
   # Initialize empty list to hold all Document objects
   documents = []
   # Initialize empty list to hold unique IDs for each document
@@ -52,24 +51,31 @@ if add_documents:
     # Add the Document object to our documents list
     documents.append(document)
 
-# Initialize or load the Chroma vector store
-# from_documents creates a new database from documents if it doesn't exist
-# or loads an existing one from persist_directory if it does
-vector_store = Chroma.from_documents(
-  # Name the collection for organizational purposes
-  collection_name = "restaurant_reviews",
-  # Specify where to save/load the database from disk
-  persist_directory = db_location,
-  # Pass our embeddings model so Chroma knows how to convert text to vectors
-  embedding = embeddings,
-  # Pass the documents to be embedded (only matters on first run)
-  documents = documents
-)
-
-# Only add documents to the vector store if this is the first run
-# This prevents duplicate entries on subsequent runs
-if add_documents:
-  vector_store.add_documents(documents = documents, ids = ids)
+  # Create a new Chroma vector store from our documents
+  # This will embed all documents and save them to disk
+  vector_store = Chroma.from_documents(
+    # Pass the documents to be embedded
+    documents = documents,
+    # Pass our embeddings model so Chroma knows how to convert text to vectors
+    embedding = embeddings,
+    # Name the collection for organizational purposes
+    collection_name = "restaurant_reviews",
+    # Specify where to save the database on disk
+    persist_directory = db_location,
+    # Pass the IDs for each document
+    ids = ids
+  )
+else:
+  # Database already exists - just load it from disk
+  # No need to re-embed documents, which saves time
+  vector_store = Chroma(
+    # Name of the existing collection to load
+    collection_name = "restaurant_reviews",
+    # Directory where the database is stored
+    persist_directory = db_location,
+    # Pass embeddings model for any future operations
+    embedding_function = embeddings
+  )
 
 
 # Create a retriever interface from the vector store
