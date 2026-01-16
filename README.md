@@ -2,6 +2,9 @@
 
 A Retrieval-Augmented Generation (RAG) system that allows you to ask natural language questions about pizza restaurant reviews. The system uses local AI models through Ollama to retrieve relevant reviews and generate contextual answers.
 
+![Screenshot from conversation](./Data/conversation_screenshot.png)
+
+
 ## What Does This Do?
 
 This project demonstrates a complete RAG pipeline:
